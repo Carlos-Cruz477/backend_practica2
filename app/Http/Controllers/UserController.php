@@ -9,6 +9,7 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use Nette\Utils\Json;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class UserController extends Controller
 {
@@ -60,34 +61,66 @@ public function index(Request $request)
      */
     public function show(string $id)
     {
-        return User::findOrFail($id);
+        $user = User::query()
+
+        ->where('id', '=', $id)
+        
+        ->get();
+
+        return UserResource::collection($user);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateUserRequest $request, User $user)
+    public function update(UpdateUserRequest $request, $id)
     {
+
+
+    $user = User::find($id);
+
+    if (!$user) 
+        {
+        return response()->json(['message' => 'No se ha encontrado un usuario con ese id.'], 404);
+        }
 
         $data = $request->validated();
 
         $user->update($data);
 
-        return response()->json($user->getChanges());
+        return response()->json($user->getChanges());  
+
+
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(User $user)
+    public function destroy($id)
     {
+        $user = User::find($id);
+
+
+    if (!$user) 
+        {
+        return response()->json(['message' => 'No se ha encontrado un usuario con ese id.'], 404);
+        }
+        
         $user->delete();
         return json_encode(["message" => "Usuario borrado correctamente."]);
     }
 
     public function restore($id)
     {
-        $user = User::onlyTrashed()->findOrFail($id);
+        $user = User::onlyTrashed()->find($id);
+
+
+    if (!$user) 
+        {
+        return response()->json(['message' => 'No se ha encontrado un usuario con ese id.'], 404);
+        }
+
+        
         $user->restore();
 
         return json_encode(["message" => "Usuario restaurado correctamente."]);
